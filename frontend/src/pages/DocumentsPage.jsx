@@ -16,7 +16,7 @@ import StatusBadge from '../components/StatusBadge';
 import DocumentDetailModal from '../components/DocumentDetailModal';
 import ConfirmModal from '../components/ConfirmModal';
 import { useToast } from '../contexts/ToastContext';
-import { listDocuments, deleteDocument, getDocument } from '../services/documentService';
+import { listDocuments, getCachedDocuments, deleteDocument, getDocument } from '../services/documentService';
 import { extractErrorMessage } from '../services/api';
 import { formatDate, formatFileSize } from '../utils/formatters';
 
@@ -24,8 +24,8 @@ export default function DocumentsPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const [documents, setDocuments] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [documents, setDocuments] = useState(() => getCachedDocuments() || []);
+  const [loading, setLoading] = useState(() => getCachedDocuments() === null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showUploader, setShowUploader] = useState(false);
@@ -35,7 +35,7 @@ export default function DocumentsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const fetchDocuments = async () => {
-    setLoading(true);
+    if (getCachedDocuments() === null) setLoading(true);
     try {
       const data = await listDocuments();
       setDocuments(Array.isArray(data) ? data : []);

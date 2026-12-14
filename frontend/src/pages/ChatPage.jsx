@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Send,
@@ -19,12 +19,13 @@ import {
 import DashboardLayout from '../layouts/DashboardLayout';
 import MarkdownRenderer from '../components/MarkdownRenderer';
 import SourceCitations from '../components/SourceCitations';
-import PdfViewerPanel from '../components/PdfViewerPanel';
 import ConfirmModal from '../components/ConfirmModal';
 import { useToast } from '../contexts/ToastContext';
-import { listDocuments, uploadDocument } from '../services/documentService';
-import { getChat, deleteChat, streamChatMessage } from '../services/chatService';
+import { listDocuments, getCachedDocuments, uploadDocument } from '../services/documentService';
+import { getChat, getCachedChatDetail, deleteChat, streamChatMessage } from '../services/chatService';
 import { extractErrorMessage } from '../services/api';
+
+const PdfViewerPanel = lazy(() => import('../components/PdfViewerPanel'));
 
 export default function ChatPage() {
   const { chatId: routeChatId } = useParams();
@@ -32,7 +33,9 @@ export default function ChatPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const [documents, setDocuments] = useState([]);
+  const [documents, setDocuments] = useState(() =>
+    (getCachedDocuments() || []).filter((d) => d.status === 'completed')
+  );
   const [selectedDocIds, setSelectedDocIds] = useState([]);
   const [docSelectorOpen, setDocSelectorOpen] = useState(false);
 
@@ -136,7 +139,17 @@ export default function ChatPage() {
     }
 
     const fetchExistingChat = async () => {
-      setLoadingChat(true);
+      const cached = getCachedChatDetail(routeChatId);
+      if (cached) {
+        setActiveChatId(cached.id);
+        setChatTitle(cached.title || 'Conversation');
+        setMessages(Array.isArray(cached.messages) ? cached.messages : []);
+        if (Array.isArray(cached.document_ids) && cached.document_ids.length > 0) {
+          setSelectedDocIds(cached.document_ids);
+        }
+      } else {
+        setLoadingChat(true);
+      }
       setError('');
       try {
         const data = await getChat(routeChatId);
@@ -732,19 +745,27 @@ export default function ChatPage() {
 
         {/* Right: Interactive PDF Viewer Panel (Desktop Split + Mobile Drawer) */}
         {pdfOpen && viewerDocuments.length > 0 && (
-          <div className="fixed inset-0 z-40 lg:static lg:z-auto lg:w-[46%] xl:w-[48%] lg:shrink-0 h-full">
-            <PdfViewerPanel
-              documents={viewerDocuments}
-              activeDocumentId={viewerDocId}
-              targetPage={viewerPage}
-              highlightText={viewerHighlight}
-              onSelectDocument={(id) => {
-                setViewerDocId(id);
-                setViewerPage(1);
-                setViewerHighlight('');
-              }}
-              onClose={() => setPdfOpen(false)}
-            />
+          <div className="fixed inset-0 z-40 lg:static lg:z-auto lg:w-[46%] xl:w-[48%] lg:shrink-0 h-full animate-panel-in">
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center border-l border-white/10 bg-[#11141C]">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#7C6CFF]" />
+                </div>
+              }
+            >
+              <PdfViewerPanel
+                documents={viewerDocuments}
+                activeDocumentId={viewerDocId}
+                targetPage={viewerPage}
+                highlightText={viewerHighlight}
+                onSelectDocument={(id) => {
+                  setViewerDocId(id);
+                  setViewerPage(1);
+                  setViewerHighlight('');
+                }}
+                onClose={() => setPdfOpen(false)}
+              />
+            </Suspense>
           </div>
         )}
       </div>

@@ -1,8 +1,9 @@
 import json
 import logging
+import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional, Tuple
 
 import firebase_admin
 from fastapi import Depends, HTTPException, status
@@ -20,6 +21,9 @@ logger = logging.getLogger(__name__)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 _firebase_initialized = False
+_google_request_adapter = google_requests.Request()
+_token_cache: Dict[str, Tuple[dict, float]] = {}
+_seen_uids: set = set()
 
 
 def _ensure_firebase_admin() -> bool:
@@ -71,28 +75,43 @@ def is_firebase_auth_configured() -> bool:
 def verify_firebase_id_token(token: str) -> dict:
     """
     Cryptographically verify a Firebase ID token.
-    Uses Firebase Admin SDK when service account credentials exist, or verifies
-    against Google's public certificates when FIREBASE_PROJECT_ID is configured.
+    Caches verified tokens briefly (<= 5 min, bounded by JWT exp) and reuses
+    the HTTP adapter so Google public keys stay cached across requests.
     """
+    now = time.time()
+    cached = _token_cache.get(token)
+    if cached and cached[1] > now:
+        return cached[0]
+
     settings = get_settings()
 
     if _ensure_firebase_admin():
-        return firebase_auth.verify_id_token(token)
-
-    project_id = settings.firebase_project_id.strip()
-    if project_id and not project_id.startswith("your_"):
-        request_adapter = google_requests.Request()
-        return google_id_token.verify_firebase_token(
-            token, request_adapter, audience=project_id
+        decoded = firebase_auth.verify_id_token(token)
+    else:
+        project_id = settings.firebase_project_id.strip()
+        if not project_id or project_id.startswith("your_"):
+            raise RuntimeError(
+                "Firebase authentication is not configured on the backend. "
+                "Set FIREBASE_SERVICE_ACCOUNT_PATH, FIREBASE_SERVICE_ACCOUNT_JSON, or FIREBASE_PROJECT_ID."
+            )
+        decoded = google_id_token.verify_firebase_token(
+            token, _google_request_adapter, audience=project_id
         )
 
-    raise RuntimeError(
-        "Firebase authentication is not configured on the backend. "
-        "Set FIREBASE_SERVICE_ACCOUNT_PATH, FIREBASE_SERVICE_ACCOUNT_JSON, or FIREBASE_PROJECT_ID."
-    )
+    exp = float(decoded.get("exp", now + 300))
+    ttl_until = min(exp - 10, now + 300)
+    if ttl_until > now:
+        if len(_token_cache) > 512:
+            _token_cache.clear()
+        _token_cache[token] = (decoded, ttl_until)
+
+    return decoded
 
 
 def _upsert_user(user: AuthenticatedUser) -> None:
+    db_key = (str(get_settings().db_path), user.uid)
+    if db_key in _seen_uids:
+        return
     now = datetime.now(timezone.utc).isoformat()
     with get_db() as conn:
         conn.execute(
@@ -105,6 +124,9 @@ def _upsert_user(user: AuthenticatedUser) -> None:
             """,
             (user.uid, user.email, user.name, now),
         )
+    if len(_seen_uids) > 2048:
+        _seen_uids.clear()
+    _seen_uids.add(db_key)
 
 
 async def get_current_user(

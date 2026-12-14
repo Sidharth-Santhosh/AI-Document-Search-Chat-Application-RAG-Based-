@@ -9,6 +9,8 @@ import {
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../services/firebase';
 import { verifyAuthToken } from '../services/authService';
+import { clearDocumentCache } from '../services/documentService';
+import { clearChatCache } from '../services/chatService';
 
 const AuthContext = createContext(null);
 
@@ -99,6 +101,8 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    clearDocumentCache();
+    clearChatCache();
     if (!auth) return;
     await signOut(auth);
   }

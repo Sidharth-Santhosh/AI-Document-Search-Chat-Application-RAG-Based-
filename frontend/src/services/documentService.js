@@ -1,5 +1,17 @@
 import api from './api';
 
+let cachedDocs = null;
+const pdfBytesCache = new Map();
+
+export function getCachedDocuments() {
+  return cachedDocs;
+}
+
+export function clearDocumentCache() {
+  cachedDocs = null;
+  pdfBytesCache.clear();
+}
+
 export async function uploadDocument(file, onUploadProgress) {
   const formData = new FormData();
   formData.append('file', file);
@@ -16,12 +28,16 @@ export async function uploadDocument(file, onUploadProgress) {
     },
   });
 
+  if (Array.isArray(cachedDocs)) {
+    cachedDocs = [data, ...cachedDocs.filter((d) => d.id !== data.id)];
+  }
   return data;
 }
 
 export async function listDocuments() {
   const { data } = await api.get('/api/documents');
-  return data;
+  cachedDocs = Array.isArray(data) ? data : [];
+  return cachedDocs;
 }
 
 export async function getDocument(documentId) {
@@ -30,13 +46,21 @@ export async function getDocument(documentId) {
 }
 
 export async function fetchDocumentBytes(documentId) {
+  if (pdfBytesCache.has(documentId)) {
+    return pdfBytesCache.get(documentId);
+  }
   const { data } = await api.get(`/api/documents/${documentId}/file`, {
     responseType: 'arraybuffer',
   });
+  pdfBytesCache.set(documentId, data);
   return data;
 }
 
 export async function deleteDocument(documentId) {
   const { data } = await api.delete(`/api/documents/${documentId}`);
+  pdfBytesCache.delete(documentId);
+  if (Array.isArray(cachedDocs)) {
+    cachedDocs = cachedDocs.filter((d) => d.id !== documentId);
+  }
   return data;
 }

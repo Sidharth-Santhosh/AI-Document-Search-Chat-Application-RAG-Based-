@@ -10,6 +10,7 @@ from app.core.security import get_current_user
 from app.rag.rag_chain import (
     INSUFFICIENT_INFO_RESPONSE,
     RAGConfigError,
+    expand_search_queries,
     extract_sources,
     generate_rag_answer,
     stream_rag_answer,
@@ -74,9 +75,11 @@ async def chat_with_documents(
     history = get_chat_history_turns(chat_meta.id)
     append_message(chat_meta.id, role="user", content=question)
 
+    expanded_queries = await expand_search_queries(question, history)
     hits = search_user_documents(
         question,
         index_paths,
+        queries=expanded_queries,
         top_k=settings.top_k_results,
     )
 
@@ -117,7 +120,7 @@ async def chat_with_documents(
             sources = (
                 []
                 if INSUFFICIENT_INFO_RESPONSE.lower() in full_answer.lower()
-                else extract_sources(hits)
+                else extract_sources(hits, question=question, answer=full_answer)
             )
             append_message(
                 chat_meta.id,

@@ -1,6 +1,22 @@
 import api, { API_BASE_URL } from './api';
 import { auth } from './firebase';
 
+let cachedChats = null;
+const cachedChatDetails = new Map();
+
+export function getCachedChats() {
+  return cachedChats;
+}
+
+export function getCachedChatDetail(chatId) {
+  return cachedChatDetails.get(chatId) || null;
+}
+
+export function clearChatCache() {
+  cachedChats = null;
+  cachedChatDetails.clear();
+}
+
 export async function sendChatMessage({ chatId = null, message, documentIds = [] }) {
   const { data } = await api.post('/api/chat', {
     chat_id: chatId,
@@ -119,20 +135,35 @@ export async function streamChatMessage(
 
 export async function listChats() {
   const { data } = await api.get('/api/chats');
-  return data;
+  cachedChats = Array.isArray(data) ? data : [];
+  return cachedChats;
 }
 
 export async function getChat(chatId) {
   const { data } = await api.get(`/api/chats/${chatId}`);
+  if (data?.id) {
+    cachedChatDetails.set(data.id, data);
+  }
   return data;
 }
 
 export async function renameChat(chatId, title) {
   const { data } = await api.patch(`/api/chats/${chatId}`, { title });
+  if (Array.isArray(cachedChats)) {
+    cachedChats = cachedChats.map((c) => (c.id === chatId ? { ...c, title } : c));
+  }
+  const detail = cachedChatDetails.get(chatId);
+  if (detail) {
+    cachedChatDetails.set(chatId, { ...detail, title });
+  }
   return data;
 }
 
 export async function deleteChat(chatId) {
   const { data } = await api.delete(`/api/chats/${chatId}`);
+  cachedChatDetails.delete(chatId);
+  if (Array.isArray(cachedChats)) {
+    cachedChats = cachedChats.filter((c) => c.id !== chatId);
+  }
   return data;
 }

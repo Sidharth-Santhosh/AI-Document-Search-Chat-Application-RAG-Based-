@@ -6,8 +6,8 @@ import PdfDropzone from '../components/PdfDropzone';
 import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { listDocuments } from '../services/documentService';
-import { listChats } from '../services/chatService';
+import { listDocuments, getCachedDocuments } from '../services/documentService';
+import { listChats, getCachedChats } from '../services/chatService';
 import { formatFileSize } from '../utils/formatters';
 
 export default function DashboardPage() {
@@ -15,9 +15,9 @@ export default function DashboardPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const [documents, setDocuments] = useState([]);
-  const [chatCount, setChatCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [documents, setDocuments] = useState(() => getCachedDocuments() || []);
+  const [chatCount, setChatCount] = useState(() => (getCachedChats() || []).length);
+  const [loading, setLoading] = useState(() => getCachedDocuments() === null);
 
   useEffect(() => {
     const loadDashboardData = async () => {

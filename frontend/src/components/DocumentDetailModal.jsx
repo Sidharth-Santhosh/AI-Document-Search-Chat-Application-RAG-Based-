@@ -10,7 +10,7 @@ export default function DocumentDetailModal({ document, onClose, onAskInChat }) 
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg rounded-xl border border-white/10 bg-[#171B25] p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-white/10 bg-[#171B25] p-6 shadow-2xl animate-modal-in"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">

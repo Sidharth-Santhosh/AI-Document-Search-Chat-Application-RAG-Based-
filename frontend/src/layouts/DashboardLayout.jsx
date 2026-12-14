@@ -17,7 +17,7 @@ import BrandLogo from '../components/BrandLogo';
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { listChats, renameChat, deleteChat } from '../services/chatService';
+import { listChats, getCachedChats, renameChat, deleteChat } from '../services/chatService';
 import { extractErrorMessage } from '../services/api';
 import { getInitials } from '../utils/formatters';
 
@@ -28,7 +28,7 @@ export default function DashboardLayout({ children, refreshSignal = 0, onChatsUp
   const { chatId: activeChatId } = useParams();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [chats, setChats] = useState([]);
+  const [chats, setChats] = useState(() => getCachedChats() || []);
   const [editingChatId, setEditingChatId] = useState(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [chatToDelete, setChatToDelete] = useState(null);
@@ -296,7 +296,9 @@ export default function DashboardLayout({ children, refreshSignal = 0, onChatsUp
           <div className="w-8" />
         </header>
 
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main className="flex-1 overflow-y-auto">
+          <div className="h-full animate-page-in">{children}</div>
+        </main>
       </div>
 
       <ConfirmModal

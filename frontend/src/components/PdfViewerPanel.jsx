@@ -107,8 +107,8 @@ export default function PdfViewerPanel({
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(targetPage || 1);
   const [scale, setScale] = useState(1.0);
+  const [renderedScale, setRenderedScale] = useState(1.0);
   const [loadingPdf, setLoadingPdf] = useState(false);
-  const [renderingPage, setRenderingPage] = useState(false);
   const [error, setError] = useState('');
   const [highlights, setHighlights] = useState([]);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
@@ -122,6 +122,10 @@ export default function PdfViewerPanel({
 
   useEffect(() => {
     scaleRef.current = scale;
+    const timer = setTimeout(() => {
+      setRenderedScale(scale);
+    }, 90);
+    return () => clearTimeout(timer);
   }, [scale]);
 
   const activeDoc =
@@ -248,13 +252,12 @@ export default function PdfViewerPanel({
 
     const renderPage = async () => {
       const safePage = Math.min(Math.max(1, currentPage), pdfDoc.numPages);
-      setRenderingPage(true);
 
       try {
         const page = await pdfDoc.getPage(safePage);
         if (cancelled) return;
 
-        const viewport = page.getViewport({ scale });
+        const viewport = page.getViewport({ scale: renderedScale });
         const outputScale = window.devicePixelRatio || 1;
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -290,8 +293,9 @@ export default function PdfViewerPanel({
           textContent.items.forEach((item, idx) => {
             if (!matchedSet.has(idx) || !item.str.trim()) return;
             const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
-            const fontHeight = Math.hypot(tx[2], tx[3]) || item.height * scale || 12;
-            const width = Math.max(item.width * scale, 6);
+            const fontHeight =
+              Math.hypot(tx[2], tx[3]) || item.height * renderedScale || 12;
+            const width = Math.max(item.width * renderedScale, 6);
             const height = fontHeight * 1.15;
             const left = tx[4];
             const top = tx[5] - fontHeight * 0.9;
@@ -312,8 +316,6 @@ export default function PdfViewerPanel({
         if (err?.name !== 'RenderingCancelledException' && !cancelled) {
           setError('Failed to render this PDF page.');
         }
-      } finally {
-        if (!cancelled) setRenderingPage(false);
       }
     };
 
@@ -322,7 +324,7 @@ export default function PdfViewerPanel({
       cancelled = true;
       renderTask?.cancel?.();
     };
-  }, [pdfDoc, currentPage, scale, highlightText, targetPage]);
+  }, [pdfDoc, currentPage, renderedScale, highlightText, targetPage]);
 
   // Smoothly scroll highlighted section into view when target changes
   useEffect(() => {
@@ -446,10 +448,14 @@ export default function PdfViewerPanel({
           <p className="py-20 text-xs text-[#686E80]">No document selected.</p>
         ) : (
           <div
-            className="relative shadow-2xl rounded-sm overflow-hidden bg-white shrink-0"
+            className="relative shadow-2xl rounded-sm overflow-hidden bg-white shrink-0 origin-top transition-transform duration-75 ease-out"
             style={{
               width: canvasSize.width ? `${canvasSize.width}px` : 'auto',
               height: canvasSize.height ? `${canvasSize.height}px` : 'auto',
+              transform:
+                renderedScale && scale !== renderedScale
+                  ? `scale(${scale / renderedScale})`
+                  : undefined,
             }}
           >
             <canvas ref={canvasRef} className="block" />
@@ -465,15 +471,9 @@ export default function PdfViewerPanel({
                   width: `${box.width}px`,
                   height: `${box.height}px`,
                 }}
-                className="pointer-events-none absolute rounded-[2px] bg-[#7C6CFF]/35 ring-1 ring-[#7C6CFF]/70 mix-blend-multiply"
+                className="pointer-events-none absolute rounded-[2px] bg-[#7C6CFF]/35 ring-1 ring-[#7C6CFF]/70 mix-blend-multiply transition-opacity duration-200"
               />
             ))}
-
-            {renderingPage && (
-              <div className="absolute right-2 top-2 rounded bg-black/60 p-1">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
-              </div>
-            )}
           </div>
         )}
       </div>

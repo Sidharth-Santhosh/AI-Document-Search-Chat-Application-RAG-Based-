@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -8,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.api import auth, chat, documents, health
 from app.core.config import get_settings
 from app.core.database import init_db
+from app.rag.vector_store import get_embedding_model
 
 logging.basicConfig(
     level=logging.INFO,
@@ -21,8 +23,12 @@ async def lifespan(_app: FastAPI):
     settings = get_settings()
     settings.storage_path.mkdir(parents=True, exist_ok=True)
     init_db()
+    # Pre-warm SentenceTransformer embeddings in the background so first upload/chat is instant
+    warmup_task = asyncio.create_task(asyncio.to_thread(get_embedding_model))
     logger.info("AI Document Assistant backend initialized (storage=%s)", settings.storage_path)
     yield
+    if not warmup_task.done():
+        warmup_task.cancel()
 
 
 def create_app() -> FastAPI:

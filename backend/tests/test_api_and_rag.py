@@ -340,3 +340,47 @@ def test_streaming_chat_multidoc_filter_and_insufficient_fallback(client):
             )
             assert data["sources"] == []
 
+
+def test_hybrid_rag_handles_paraphrased_queries_and_ranks_best_section(client):
+    pdf_bytes = build_minimal_pdf(
+        [
+            "Introduction to historical automotive design trends and aerodynamics.",
+            "Powertrain Architecture: The vehicle uses a twin-turbocharged 3.0-litre flat-six propulsion unit mounted at the rear.",
+            "Drawbacks and Limitations: High maintenance costs, limited rear luggage space, and elevated purchase price.",
+        ]
+    )
+
+    with patch("app.core.security.verify_firebase_id_token", side_effect=_mock_verify):
+        upload_res = client.post(
+            "/api/documents/upload",
+            headers=_auth_header("token-user-a"),
+            files={"file": ("Car_Specs.pdf", pdf_bytes, "application/pdf")},
+        )
+        assert upload_res.status_code == 201
+        doc = upload_res.json()
+
+        from app.core.config import get_settings
+        from app.rag.rag_chain import extract_sources
+        from app.rag.vector_store import search_user_documents
+
+        index_dir = get_settings().indexes_path / "user-a" / doc["id"]
+        # Question uses completely different words ("engine", "motor") than Page 2 ("Powertrain", "propulsion unit")
+        hits = search_user_documents(
+            "What type of motor or engine does this car use?",
+            [index_dir],
+            queries=[
+                "What type of motor or engine does this car use?",
+                "car powertrain architecture propulsion unit displacement",
+            ],
+            top_k=3,
+        )
+        assert len(hits) >= 1
+        sources = extract_sources(
+            hits,
+            question="What type of motor or engine does this car use?",
+            answer="It uses a twin-turbocharged 3.0-litre flat-six propulsion unit mounted at the rear.",
+        )
+        assert sources[0].page == 2
+        assert "flat-six" in (sources[0].excerpt or "")
+
+

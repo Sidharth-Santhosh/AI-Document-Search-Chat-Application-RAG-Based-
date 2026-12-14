@@ -21,8 +21,8 @@ class Settings(BaseSettings):
 
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     max_upload_size_mb: int = 25
-    chunk_size: int = 1000
-    chunk_overlap: int = 200
+    chunk_size: int = 700
+    chunk_overlap: int = 150
     top_k_results: int = 5
 
     storage_dir: str = "./storage"
