@@ -7,7 +7,6 @@ import {
   Copy,
   RotateCcw,
   Trash2,
-  MessageSquarePlus,
   Loader2,
   AlertCircle,
   ChevronDown,
@@ -539,15 +538,6 @@ export default function ChatPage() {
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => navigate('/chat')}
-                title="New Chat"
-                className="rounded-lg bg-[#171B25] p-1.5 text-[#F5F5F7] hover:bg-[#1D2230] transition-colors"
-              >
-                <MessageSquarePlus className="h-3.5 w-3.5" />
-              </button>
             </div>
           </div>
 
@@ -572,6 +562,25 @@ export default function ChatPage() {
                       ? 'Upload a PDF to view it alongside the chat and ask questions.'
                       : 'Ask a question below — the matching section will highlight in the PDF viewer.'}
                   </p>
+
+                  {documents.length > 0 && (
+                    <div className="mt-5 flex flex-wrap justify-center gap-2 max-w-md mx-auto">
+                      {[
+                        'Summarize this document',
+                        'What are the key takeaways?',
+                        'Explain the main concepts',
+                      ].map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() => runPrompt(suggestion)}
+                          className="rounded-full bg-[#171B25] px-3 py-1.5 text-xs text-[#969BAA] hover:bg-[#1D2230] hover:text-[#F5F5F7] transition-colors"
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {documents.length === 0 && (
                     <button
