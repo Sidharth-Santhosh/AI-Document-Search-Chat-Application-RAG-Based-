@@ -15,6 +15,7 @@ import {
   Upload,
   PanelRightOpen,
   PanelRightClose,
+  Download,
 } from 'lucide-react';
 import DashboardLayout from '../layouts/DashboardLayout';
 import MarkdownRenderer from '../components/MarkdownRenderer';
@@ -24,6 +25,7 @@ import { useToast } from '../contexts/ToastContext';
 import { listDocuments, getCachedDocuments, uploadDocument } from '../services/documentService';
 import { getChat, getCachedChatDetail, deleteChat, streamChatMessage } from '../services/chatService';
 import { extractErrorMessage } from '../services/api';
+import { exportChatAsMarkdown, exportChatAsPdf } from '../utils/exportChat';
 
 const PdfViewerPanel = lazy(() => import('../components/PdfViewerPanel'));
 
@@ -38,6 +40,7 @@ export default function ChatPage() {
   );
   const [selectedDocIds, setSelectedDocIds] = useState([]);
   const [docSelectorOpen, setDocSelectorOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   // Split-screen PDF viewer state
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -62,6 +65,7 @@ export default function ChatPage() {
 
   const messagesEndRef = useRef(null);
   const dropdownRef = useRef(null);
+  const exportMenuRef = useRef(null);
   const uploadInputRef = useRef(null);
   const abortRef = useRef(null);
 
@@ -69,6 +73,9 @@ export default function ChatPage() {
     const onClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDocSelectorOpen(false);
+      }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target)) {
+        setExportMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onClickOutside);
@@ -542,14 +549,68 @@ export default function ChatPage() {
               )}
 
               {messages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setClearConfirmOpen(true)}
-                  title="Clear conversation"
-                  className="rounded-lg bg-[#171B25] p-1.5 text-[#969BAA] hover:text-rose-400 transition-colors"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <>
+                  <div className="relative" ref={exportMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => setExportMenuOpen((prev) => !prev)}
+                      title="Export conversation"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#171B25] px-2.5 py-1.5 text-xs text-[#969BAA] hover:bg-[#1D2230] hover:text-[#F5F5F7] transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Export</span>
+                    </button>
+
+                    {exportMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-48 rounded-xl border border-white/10 bg-[#171B25] p-1.5 shadow-2xl z-30 animate-modal-in">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            exportChatAsMarkdown({
+                              title: chatTitle,
+                              messages,
+                              documents: selectedDocs,
+                            });
+                            setExportMenuOpen(false);
+                            showToast('Exported chat as Markdown (.md).', 'success');
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F5F5F7] hover:bg-white/5 transition-colors"
+                        >
+                          Export as Markdown (.md)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const opened = exportChatAsPdf({
+                              title: chatTitle,
+                              messages,
+                              documents: selectedDocs,
+                            });
+                            setExportMenuOpen(false);
+                            if (!opened) {
+                              showToast(
+                                'Pop-up blocked. Allow pop-ups to print or save as PDF.',
+                                'error'
+                              );
+                            }
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-[#F5F5F7] hover:bg-white/5 transition-colors"
+                        >
+                          Print / Save as PDF
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setClearConfirmOpen(true)}
+                    title="Clear conversation"
+                    className="rounded-lg bg-[#171B25] p-1.5 text-[#969BAA] hover:text-rose-400 transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </>
               )}
             </div>
           </div>
