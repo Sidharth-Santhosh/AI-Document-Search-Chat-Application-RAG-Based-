@@ -56,20 +56,20 @@ export default function SettingsPage() {
         </div>
 
         {/* Account Profile */}
-        <section className="rounded-xl border border-white/8 bg-[#171B25] p-6 space-y-4">
+        <section className="rounded-xl bg-[#171B25] p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <User className="h-4 w-4 text-[#7C6CFF]" />
             <h2 className="text-base font-semibold text-[#F5F5F7]">Account Profile</h2>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border border-white/6 bg-[#0B0D12]/60 p-3.5">
+            <div className="rounded-lg bg-[#0B0D12]/60 p-3.5">
               <p className="text-xs text-[#969BAA]">Display Name</p>
               <p className="mt-1 text-sm font-medium text-[#F5F5F7]">
                 {user?.displayName || 'Not set'}
               </p>
             </div>
-            <div className="rounded-lg border border-white/6 bg-[#0B0D12]/60 p-3.5">
+            <div className="rounded-lg bg-[#0B0D12]/60 p-3.5">
               <p className="text-xs text-[#969BAA]">Email Address</p>
               <p className="mt-1 text-sm font-medium text-[#F5F5F7]">{user?.email}</p>
             </div>
@@ -89,7 +89,7 @@ export default function SettingsPage() {
         </section>
 
         {/* System Status */}
-        <section className="rounded-xl border border-white/8 bg-[#171B25] p-6 space-y-4">
+        <section className="rounded-xl bg-[#171B25] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Server className="h-4 w-4 text-[#37C9B5]" />
@@ -118,19 +118,19 @@ export default function SettingsPage() {
                 <span>API Status: {health.status}</span>
               </div>
               <div className="grid gap-3 sm:grid-cols-3 text-xs">
-                <div className="rounded-lg border border-white/6 bg-[#0B0D12]/60 p-3">
+                <div className="rounded-lg bg-[#0B0D12]/60 p-3">
                   <p className="text-[#969BAA]">LLM Provider</p>
                   <p className="mt-1 font-medium text-[#F5F5F7]">
                     Groq ({health.groq_configured ? 'Configured' : 'Missing Key'})
                   </p>
                 </div>
-                <div className="rounded-lg border border-white/6 bg-[#0B0D12]/60 p-3">
+                <div className="rounded-lg bg-[#0B0D12]/60 p-3">
                   <p className="text-[#969BAA]">Embedding Model</p>
                   <p className="mt-1 truncate font-medium text-[#F5F5F7]">
                     {health.embedding_model || 'all-MiniLM-L6-v2'}
                   </p>
                 </div>
-                <div className="rounded-lg border border-white/6 bg-[#0B0D12]/60 p-3">
+                <div className="rounded-lg bg-[#0B0D12]/60 p-3">
                   <p className="text-[#969BAA]">Auth Verification</p>
                   <p className="mt-1 font-medium text-[#F5F5F7]">
                     {health.firebase_configured ? 'Active' : 'Needs Project ID'}
@@ -142,7 +142,7 @@ export default function SettingsPage() {
         </section>
 
         {/* Privacy Note */}
-        <section className="rounded-xl border border-white/8 bg-[#171B25] p-5 flex items-start gap-3">
+        <section className="rounded-xl bg-[#171B25] p-5 flex items-start gap-3">
           <Shield className="h-5 w-5 shrink-0 text-[#7C6CFF]" />
           <div className="text-xs text-[#969BAA] leading-relaxed">
             <p className="font-medium text-[#F5F5F7]">Data Isolation &amp; Security</p>

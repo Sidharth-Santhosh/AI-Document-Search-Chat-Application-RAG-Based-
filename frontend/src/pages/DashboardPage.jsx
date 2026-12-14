@@ -100,7 +100,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Clean Two-Column Lists (No Heavy Nested Boxes) */}
-        <div className="grid gap-8 md:grid-cols-2 pt-2 border-t border-white/8">
+        <div className="grid gap-8 md:grid-cols-2 pt-2">
           {/* Recent Documents */}
           <section>
             <div className="flex items-center justify-between mb-3">

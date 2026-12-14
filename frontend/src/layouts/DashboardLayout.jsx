@@ -283,7 +283,7 @@ export default function DashboardLayout({ children, refreshSignal = 0, onChatsUp
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0 h-full overflow-hidden">
         {/* Mobile Top Bar */}
-        <header className="flex lg:hidden items-center justify-between border-b border-white/8 bg-[#11141C] px-4 py-3">
+        <header className="flex lg:hidden items-center justify-between border-b border-white/5 bg-[#11141C] px-4 py-3">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}

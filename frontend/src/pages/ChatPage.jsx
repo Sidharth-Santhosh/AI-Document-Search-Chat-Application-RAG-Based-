@@ -447,7 +447,7 @@ export default function ChatPage() {
 
                 {docSelectorOpen && (
                   <div className="absolute right-0 mt-2 w-72 rounded-xl border border-white/10 bg-[#171B25] p-2 shadow-2xl z-30">
-                    <div className="flex items-center justify-between px-2 py-1.5 border-b border-white/8">
+                    <div className="flex items-center justify-between px-2 py-1.5 border-b border-white/5">
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-[#969BAA]">
                         Documents to Search
                       </span>

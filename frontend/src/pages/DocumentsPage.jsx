@@ -148,7 +148,7 @@ export default function DocumentsPage() {
         </div>
 
         {/* Documents Table / List */}
-        <div className="overflow-hidden rounded-xl border border-white/8 bg-[#171B25]">
+        <div className="overflow-hidden rounded-xl border border-white/5 bg-[#171B25]">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 gap-3">
               <Loader2 className="h-6 w-6 animate-spin text-[#7C6CFF]" />
@@ -169,7 +169,7 @@ export default function DocumentsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-white/8 bg-[#11141C]/80 text-xs uppercase tracking-wider text-[#969BAA]">
+                <thead className="border-b border-white/5 bg-[#11141C]/80 text-xs uppercase tracking-wider text-[#969BAA]">
                   <tr>
                     <th className="px-5 py-3.5 font-medium">Document Name</th>
                     <th className="px-4 py-3.5 font-medium">Size</th>
@@ -179,7 +179,7 @@ export default function DocumentsPage() {
                     <th className="px-5 py-3.5 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/6">
+                <tbody className="divide-y divide-white/5">
                   {filteredDocuments.map((doc) => (
                     <tr
                       key={doc.id}
